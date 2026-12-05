@@ -520,11 +520,9 @@ auto Decimal::negative_infinity() -> Decimal {
 
 auto Decimal::strict_from(const double value) -> Decimal {
   std::array<char, 64> buffer{};
-  const auto result{
-      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value)};
-  assert(result.ec == std::errc{});
-  Decimal output{std::string_view{
-      buffer.data(), static_cast<std::size_t>(result.ptr - buffer.data())}};
+  int len = std::snprintf(buffer.data(), buffer.size(), "%.17g", value);
+  assert(len > 0 && len < static_cast<int>(buffer.size()));
+  Decimal output{std::string_view{buffer.data(), static_cast<std::size_t>(len)}};
   output.flags_ =
       static_cast<std::uint8_t>(output.flags_ & ~FLAG_INTEGER_LITERAL);
   return output;

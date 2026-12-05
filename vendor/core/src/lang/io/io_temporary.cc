@@ -18,8 +18,8 @@ namespace sourcemeta::core {
 TemporaryDirectory::TemporaryDirectory(const std::filesystem::path &parent,
                                        const std::string_view prefix) {
   assert(!prefix.empty());
-  assert(!prefix.contains('/'));
-  assert(!prefix.contains('\\'));
+  assert(prefix.find('/') == std::string_view::npos);
+  assert(prefix.find('\\') == std::string_view::npos);
   if (std::filesystem::exists(parent) &&
       !std::filesystem::is_directory(parent)) {
     throw IONotADirectoryError{parent};

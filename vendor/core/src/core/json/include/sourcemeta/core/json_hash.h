@@ -34,7 +34,9 @@ template <typename T> struct PropertyHashJSON {
     type a{0};
     type b{0};
 
-    auto operator==(const hash_type &) const noexcept -> bool = default;
+    auto operator==(const hash_type &other) const noexcept -> bool {
+      return a == other.a && b == other.b;
+    }
   };
 
   [[nodiscard]]

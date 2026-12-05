@@ -13,8 +13,9 @@ namespace {
 
 auto is_localhost_host(const std::string_view host) -> bool {
   constexpr std::string_view localhost{"localhost"};
-  return std::ranges::equal(
-      host, localhost, [](const char left, const char right) {
+  return std::equal(
+      host.begin(), host.end(), localhost.begin(), localhost.end(),
+      [](const char left, const char right) {
         return std::tolower(static_cast<unsigned char>(left)) == right;
       });
 }
@@ -40,7 +41,7 @@ auto URI::to_path() const -> std::filesystem::path {
     if (!path.empty() && path.front() == '/') {
       path.erase(0, 1);
     }
-    std::ranges::replace(path, '/', '\\');
+    std::replace(path.begin(), path.end(), '/', '\\');
     uri_unescape_all_inplace(path);
     std::string unc{"\\\\"};
     unc.append(host_value.value());
@@ -58,7 +59,7 @@ auto URI::to_path() const -> std::filesystem::path {
     // Remove leading slash
     path.erase(0, 1);
     // Convert to Windows separators
-    std::ranges::replace(path, '/', '\\');
+    std::replace(path.begin(), path.end(), '/', '\\');
   }
 
   uri_unescape_all_inplace(path);
@@ -72,7 +73,7 @@ auto URI::from_path(const std::filesystem::path &path) -> URI {
       normalized.size() >= 2 && normalized[1] == ':';
 
   // Convert backslashes to forward slashes
-  std::ranges::replace(normalized, '\\', '/');
+  std::replace(normalized.begin(), normalized.end(), '\\', '/');
   const auto is_unix_absolute = normalized.starts_with("/");
 
   // Only absolute paths can be converted to file:// URIs

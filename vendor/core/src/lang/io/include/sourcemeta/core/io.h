@@ -237,7 +237,7 @@ inline auto read_stdin() -> std::string { return read_to_string(std::cin); }
 ///     });
 /// ```
 template <typename Callback>
-auto for_each_line(std::istream &stream, Callback callback) -> void {
+inline auto for_each_line(std::istream &stream, Callback callback) -> void {
   std::string line;
   while (std::getline(stream, line)) {
     callback(std::string_view{line});

@@ -96,7 +96,7 @@ public:
 private:
   template <typename T>
     requires std::is_trivially_copyable_v<T>
-  [[nodiscard]] auto get() -> T {
+  auto get() -> T {
     T value;
     this->get_bytes(reinterpret_cast<std::byte *>(&value), sizeof(T));
     return value;

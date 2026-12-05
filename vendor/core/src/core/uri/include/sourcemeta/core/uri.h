@@ -581,7 +581,16 @@ public:
   auto userinfo(const std::string_view userinfo) -> URI &;
 
   /// To support equality of URIs
-  auto operator==(const URI &other) const noexcept -> bool = default;
+  auto operator==(const URI &other) const noexcept -> bool {
+    return path_ == other.path_ &&
+           userinfo_ == other.userinfo_ &&
+           host_ == other.host_ &&
+           port_ == other.port_ &&
+           scheme_ == other.scheme_ &&
+           fragment_ == other.fragment_ &&
+           query_ == other.query_ &&
+           ip_literal_ == other.ip_literal_;
+  }
 
   /// To support ordering of URIs
   auto operator<(const URI &other) const noexcept -> bool;

@@ -81,8 +81,8 @@ inline constexpr auto to_lowercase(const Character character) noexcept
 /// ```
 template <typename Character, typename Traits, typename Allocator>
   requires requires(Character character) {
-    { to_lowercase(character) } -> std::same_as<Character>;
-  }
+    to_lowercase(character);
+  } && std::is_same_v<decltype(to_lowercase(std::declval<Character>())), Character>
 inline auto to_lowercase(std::basic_string<Character, Traits, Allocator> &value)
     -> void {
   for (auto &character : value) {

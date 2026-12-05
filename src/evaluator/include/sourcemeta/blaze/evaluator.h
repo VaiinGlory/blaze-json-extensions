@@ -19,6 +19,7 @@
 #include <limits>      // std::numeric_limits
 #include <ranges>      // std::ranges
 #include <string_view> // std::string_view
+#include <unordered_map> // std::unordered_map
 #include <utility>     // std::pair
 #include <vector>      // std::vector
 
@@ -78,6 +79,83 @@ using Callback = std::function<void(
 /// @ingroup evaluator
 class SOURCEMETA_BLAZE_EVALUATOR_EXPORT Evaluator {
 public:
+  // INCREMENTAL VALIDATION PATCH
+  std::unordered_map<sourcemeta::core::Pointer, std::vector<InstructionIndex>, sourcemeta::core::Pointer::Hasher> execution_log;
+
+  inline auto validate_and_instrument(const Template &schema,
+                                      const sourcemeta::core::JSON &instance) -> bool {
+    this->execution_log.clear();
+    Callback callback = [this](
+        const EvaluationType stage, bool result, const Instruction &instruction,
+        const InstructionExtra &extra,
+        const sourcemeta::core::WeakPointer &evaluate_path,
+        const sourcemeta::core::WeakPointer &instance_location,
+        const sourcemeta::core::JSON &annotation) {
+      if (stage == EvaluationType::Pre) {
+        this->execution_log[sourcemeta::core::to_pointer(instance_location)].push_back(instruction.type);
+      }
+    };
+    return this->validate(schema, instance, callback);
+  }
+
+  struct PathAnalysis {
+    std::vector<sourcemeta::core::Pointer> affected;
+    std::vector<sourcemeta::core::Pointer> unaffected;
+  };
+
+  inline auto analyze_affected_paths(const sourcemeta::core::Pointer &changed_path) const -> PathAnalysis {
+    PathAnalysis result;
+    for (const auto &entry : this->execution_log) {
+      const auto &p = entry.first;
+      // Overlap detection: P is prefix of changed_path or changed_path is prefix of P.
+      // Note that root pointer is a prefix of all paths.
+      if (p.starts_with(changed_path) || changed_path.starts_with(p)) {
+        result.affected.push_back(p);
+      } else {
+        result.unaffected.push_back(p);
+      }
+    }
+    return result;
+  }
+  struct SavingsEstimate {
+    std::size_t affected_paths_count{0};
+    std::size_t unaffected_paths_count{0};
+    std::size_t affected_instructions_count{0};
+    std::size_t unaffected_instructions_count{0};
+    std::size_t total_instructions_count{0};
+    double skip_ratio{0.0};
+  };
+
+  inline auto estimate_incremental_savings(const sourcemeta::core::Pointer &changed_path) const -> SavingsEstimate {
+    SavingsEstimate estimate;
+    const auto analysis = this->analyze_affected_paths(changed_path);
+
+    estimate.affected_paths_count = analysis.affected.size();
+    estimate.unaffected_paths_count = analysis.unaffected.size();
+
+    for (const auto &path : analysis.affected) {
+      const auto match = this->execution_log.find(path);
+      if (match != this->execution_log.end()) {
+        estimate.affected_instructions_count += match->second.size();
+      }
+    }
+
+    for (const auto &path : analysis.unaffected) {
+      const auto match = this->execution_log.find(path);
+      if (match != this->execution_log.end()) {
+        estimate.unaffected_instructions_count += match->second.size();
+      }
+    }
+
+    estimate.total_instructions_count = estimate.affected_instructions_count + estimate.unaffected_instructions_count;
+    if (estimate.total_instructions_count > 0) {
+      estimate.skip_ratio = static_cast<double>(estimate.unaffected_instructions_count) / estimate.total_instructions_count;
+    }
+
+    return estimate;
+  }
+  // INCREMENTAL VALIDATION PATCH
+
   /// This function evaluates a schema compiler template, returning a boolean
   /// without error information. For example:
   ///

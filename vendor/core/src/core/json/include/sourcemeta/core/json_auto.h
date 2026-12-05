@@ -114,20 +114,26 @@ struct json_auto_is_variant<std::variant<Ts...>> : std::true_type {};
 /// @ingroup json
 template <typename T>
 concept json_auto_tuple_mono = requires {
-  typename std::tuple_size<std::remove_cvref_t<T>>::type;
-} && (std::tuple_size_v<std::remove_cvref_t<T>> == 1);
+  requires std::tuple_size<std::remove_cvref_t<T>>::value == 1;
+};
+
+template <typename T, bool IsTuple = requires { requires std::tuple_size<std::remove_cvref_t<T>>::value >= 2; }>
+struct is_poly_tuple : std::false_type {};
+
+template <typename T>
+struct is_poly_tuple<T, true> {
+  using type = std::remove_cvref_t<T>;
+  static constexpr bool value = !std::is_base_of_v<
+        std::pair<std::tuple_element_t<0, type>,
+                  std::tuple_element_t<1, type>>,
+        type>;
+};
 
 // We have to do this mess because MSVC seems confuses `std::pair`
 // of 2 elements with this overload
 /// @ingroup json
 template <typename T>
-concept json_auto_tuple_poly =
-    requires { typename std::tuple_size<std::remove_cvref_t<T>>::type; } &&
-    (std::tuple_size_v<std::remove_cvref_t<T>> >= 2) &&
-    (!std::is_base_of_v<
-        std::pair<std::tuple_element_t<0, std::remove_cvref_t<T>>,
-                  std::tuple_element_t<1, std::remove_cvref_t<T>>>,
-        std::remove_cvref_t<T>>);
+concept json_auto_tuple_poly = is_poly_tuple<T>::value;
 
 // Forward declarations for recursive type conversions
 #ifndef DOXYGEN

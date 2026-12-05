@@ -37,6 +37,12 @@ public:
     key_type first;
     mapped_type second;
     hash_type hash;
+
+    Entry() = default;
+    Entry(const key_type &f, const mapped_type &s, hash_type h)
+        : first(f), second(s), hash(h) {}
+    Entry(key_type &&f, mapped_type &&s, hash_type h)
+        : first(std::move(f)), second(std::move(s)), hash(h) {}
   };
 
   using underlying_type = std::vector<Entry>;
@@ -106,7 +112,9 @@ public:
   }
 
   auto operator!=(const JSONObject<Key, Value, Hash> &other) const noexcept
-      -> bool = default;
+      -> bool {
+    return !(*this == other);
+  }
 
   [[nodiscard]] inline auto begin() const noexcept -> const_iterator {
     return this->data.begin();
@@ -138,8 +146,8 @@ public:
 
   /// Compute a hash for a key
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
-  [[nodiscard]] static inline auto hash(T key) noexcept -> hash_type {
+  [[nodiscard]] static inline auto hash(T key) noexcept -> hash_type
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     return hasher(key.data(), key.size());
   }
 
@@ -179,8 +187,8 @@ public:
 
   /// Attempt to find an entry by key
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
-  [[nodiscard]] inline auto find(T key) const -> const_iterator {
+  [[nodiscard]] inline auto find(T key) const -> const_iterator
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     const auto key_hash{this->hash(key)};
 
     // Move the perfect hash condition out of the loop for extra performance
@@ -231,8 +239,8 @@ public:
 
   /// Check if an entry with the given key exists
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
-  [[nodiscard]] inline auto defines(T key, const hash_type hash) const -> bool {
+  [[nodiscard]] inline auto defines(T key, const hash_type hash) const -> bool
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     assert(this->hash(key) == hash);
 
     // Move the perfect hash condition out of the loop for extra performance
@@ -296,9 +304,9 @@ public:
 
   /// Access an object entry by its key name
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
   [[nodiscard]] inline auto at(T key, const hash_type key_hash) const
-      -> const mapped_type & {
+      -> const mapped_type &
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     assert(this->hash(key) == key_hash);
 
     // Move the perfect hash condition out of the loop for extra performance
@@ -392,9 +400,9 @@ public:
 
   /// Try to access an object entry by its underlying positional index
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
   [[nodiscard]] inline auto try_at(T key, const hash_type key_hash) const
-      -> const mapped_type * {
+      -> const mapped_type *
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     assert(this->hash(key) == key_hash);
 
     // Move the perfect hash condition out of the loop for extra performance
@@ -449,10 +457,10 @@ public:
   /// Try to access an object entry, scanning from a caller-provided start
   /// offset. On hit, advances `start` past the found index
   template <typename T>
-    requires std::same_as<std::remove_cvref_t<T>, KeyView>
   [[nodiscard]] inline auto try_at(T key, const hash_type key_hash,
                                    size_type &start) const
-      -> const mapped_type * {
+      -> const mapped_type *
+    requires std::same_as<std::remove_cvref_t<T>, KeyView> {
     assert(this->hash(key) == key_hash);
     const auto object_size{this->size()};
     assert(start <= object_size);

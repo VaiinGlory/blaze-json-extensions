@@ -745,13 +745,13 @@ JSON::defines_any(std::initializer_list<JSON::String> keys) const -> bool {
 
 [[nodiscard]] auto JSON::includes(const JSON::String &input) const -> bool {
   assert(this->is_string());
-  return this->to_string().contains(input);
+  return this->to_string().find(input) != JSON::String::npos;
 }
 
 [[nodiscard]] auto JSON::includes(const JSON::String::value_type input) const
     -> bool {
   assert(this->is_string());
-  return this->to_string().contains(input);
+  return this->to_string().find(input) != JSON::String::npos;
 }
 
 [[nodiscard]] auto JSON::unique() const -> bool {

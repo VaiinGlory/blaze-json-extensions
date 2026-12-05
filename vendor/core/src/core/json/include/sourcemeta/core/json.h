@@ -15,7 +15,9 @@
 
 #include <cstdint>    // std::uint64_t
 #include <filesystem> // std::filesystem
+#if __has_include(<format>)
 #include <format> // std::formatter, std::format_context, std::format_parse_context, std::format_to
+#endif
 #include <fstream>          // std::basic_ifstream
 #include <initializer_list> // std::initializer_list
 #include <istream>          // std::basic_istream
@@ -308,6 +310,7 @@ make_set(std::initializer_list<JSON::Type> types) -> JSON::TypeSet {
 
 } // namespace sourcemeta::core
 
+#if __has_include(<format>)
 template <> struct std::formatter<sourcemeta::core::JSON> {
   constexpr auto parse(std::format_parse_context &context)
       -> decltype(context.begin()) {
@@ -335,5 +338,6 @@ template <> struct std::formatter<sourcemeta::core::JSON::Type> {
     return std::format_to(context.out(), "{}", stream.str());
   }
 };
+#endif
 
 #endif

@@ -7,6 +7,15 @@
 
 namespace sourcemeta::core {
 
+template <typename T, typename = void>
+struct has_get : std::false_type {};
+
+template <typename T>
+struct has_get<T, std::void_t<decltype(std::declval<T>().get())>> : std::true_type {};
+
+template <typename T>
+inline constexpr bool has_get_v = has_get<T>::value;
+
 /// @ingroup jsonpointer
 template <typename PropertyT, typename Hash> class GenericToken {
 public:
@@ -81,7 +90,6 @@ public:
       : as_property{false}, property{DEFAULT_PROPERTY}, hash{0},
         index{static_cast<Index>(value)} {}
 
-#if defined(_MSC_VER)
   /// This constructor creates an JSON Pointer token from an item index. For
   /// example:
   ///
@@ -93,7 +101,6 @@ public:
   /// ```
   GenericToken(const unsigned long value)
       : as_property{false}, property{DEFAULT_PROPERTY}, hash{0}, index{value} {}
-#endif
 
   /// Check if a JSON Pointer token represents an object property.
   /// For example:
@@ -153,7 +160,7 @@ public:
   /// ```
   [[nodiscard]] auto to_property() const noexcept -> const auto & {
     assert(this->is_property());
-    if constexpr (requires { this->property.get(); }) {
+    if constexpr (has_get_v<Property>) {
       return this->property.get();
     } else {
       return this->property;
@@ -190,7 +197,7 @@ public:
   /// ```
   auto to_property() noexcept -> auto & {
     assert(this->is_property());
-    if constexpr (requires { this->property.get(); }) {
+    if constexpr (has_get_v<Property>) {
       return this->property.get();
     } else {
       return this->property;
@@ -254,6 +261,11 @@ public:
     } else {
       return this->index == other.index;
     }
+  }
+
+  auto operator!=(const GenericToken<PropertyT, Hash> &other) const noexcept
+      -> bool {
+    return !(*this == other);
   }
 
   /// Overload to support ordering of JSON Pointer tokens. Typically for sorting
