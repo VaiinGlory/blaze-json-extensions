@@ -54,6 +54,18 @@ jobs:
           -DCMAKE_COMPILE_WARNING_AS_ERROR:BOOL=OFF
       - run: cmake --build ./build --config Release --target clang_format_test
       - run: cmake --build ./build --config Release --parallel 4
+      - run: >
+          cmake --install ./build --prefix ./build/dist --config Release --verbose
+          --component sourcemeta_core
+      - run: >
+          cmake --install ./build --prefix ./build/dist --config Release --verbose
+          --component sourcemeta_core_dev
+      - run: >
+          cmake --install ./build --prefix ./build/dist --config Release --verbose
+          --component sourcemeta_blaze
+      - run: >
+          cmake --install ./build --prefix ./build/dist --config Release --verbose
+          --component sourcemeta_blaze_dev
       - run: cd ./build && ctest --build-config Release --output-on-failure --parallel
       - uses: actions/setup-node@v4
         with:
