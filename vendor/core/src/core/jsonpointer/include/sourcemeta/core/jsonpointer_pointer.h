@@ -10,9 +10,7 @@
 #include <initializer_list> // std::initializer_list
 #include <iterator>         // std::advance, std::back_inserter
 #include <optional>         // std::optional
-#if __has_include(<ranges>)
 #include <ranges>           // std::ranges::subrange
-#endif
 #include <type_traits>      // std::is_same_v, std::decay_t
 #include <utility>          // std::move
 #include <vector>           // std::vector
@@ -591,9 +589,9 @@ public:
   /// assert(!pointer.starts_with(prefix, "other"));
   /// ```
   template <typename StringT>
+    requires(!std::is_same_v<std::decay_t<StringT>, Token>)
   [[nodiscard]] auto starts_with(const GenericPointer<PropertyT, Hash> &other,
-                                 const StringT &tail) const -> bool
-    requires(!std::is_same_v<std::decay_t<StringT>, Token>) {
+                                 const StringT &tail) const -> bool {
     const auto prefix_size{other.size()};
     return this->size() > prefix_size && this->starts_with(other) &&
            this->data[prefix_size].is_property() &&
@@ -614,11 +612,11 @@ public:
   /// assert(!pointer.starts_with(prefix, "$defs", "other"));
   /// ```
   template <typename StringLeftT, typename StringRightT>
+    requires(!std::is_same_v<std::decay_t<StringLeftT>, Token> &&
+             !std::is_same_v<std::decay_t<StringRightT>, Token>)
   [[nodiscard]] auto starts_with(const GenericPointer<PropertyT, Hash> &other,
                                  const StringLeftT &tail_left,
-                                 const StringRightT &tail_right) const -> bool
-    requires(!std::is_same_v<std::decay_t<StringLeftT>, Token> &&
-             !std::is_same_v<std::decay_t<StringRightT>, Token>) {
+                                 const StringRightT &tail_right) const -> bool {
     const auto prefix_size{other.size()};
     return this->size() > prefix_size + 1 &&
            this->starts_with(other, tail_left) &&
@@ -749,12 +747,6 @@ public:
   operator==(const GenericPointer<PropertyT, Hash> &other) const noexcept
       -> bool {
     return this->data == other.data;
-  }
-
-  [[nodiscard]] auto
-  operator!=(const GenericPointer<PropertyT, Hash> &other) const noexcept
-      -> bool {
-    return !(*this == other);
   }
 
   /// Compare with a reference wrapper

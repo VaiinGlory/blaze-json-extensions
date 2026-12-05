@@ -111,20 +111,11 @@ inline auto uri_escape(std::istream &input, std::ostream &output,
   }
 }
 
-template <typename I, typename S>
-inline auto ranges_next(I it, std::ptrdiff_t n, S bound) -> I {
-  while (n > 0 && it != bound) {
-    ++it;
-    --n;
-  }
-  return it;
-}
-
 inline auto uri_unescape(std::istream &input, std::ostream &output) -> void {
   std::istream_iterator<char> iterator(input);
   std::istream_iterator<char> end;
-  auto plus_1 = ranges_next(iterator, 1, end);
-  auto plus_2 = ranges_next(plus_1, 1, end);
+  auto plus_1 = std::ranges::next(iterator, 1, end);
+  auto plus_2 = std::ranges::next(plus_1, 1, end);
   const int hex_base = 16;
 
   while (iterator != end) {
@@ -136,14 +127,14 @@ inline auto uri_unescape(std::istream &input, std::ostream &output) -> void {
                       hex_base);
       output << static_cast<char>(decoded_value);
 
-      iterator = ranges_next(plus_2, 1, end);
-      plus_1 = ranges_next(iterator, 1, end);
-      plus_2 = ranges_next(plus_1, 1, end);
+      iterator = std::ranges::next(plus_2, 1, end);
+      plus_1 = std::ranges::next(iterator, 1, end);
+      plus_2 = std::ranges::next(plus_1, 1, end);
     } else {
       output << *iterator;
       iterator = plus_1;
       plus_1 = plus_2;
-      plus_2 = ranges_next(plus_1, 1, end);
+      plus_2 = std::ranges::next(plus_1, 1, end);
     }
   }
 }

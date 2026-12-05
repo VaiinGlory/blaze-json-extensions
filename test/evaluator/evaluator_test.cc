@@ -8,6 +8,10 @@
 
 #include <sourcemeta/core/json.h>
 
+#include <algorithm>   // std::find
+#include <cstddef>     // std::size_t
+#include <iostream>    // std::cout
+#include <string>      // std::string
 #include <type_traits> // std::is_copy_constructible_v, etc.
 
 #include "evaluator_utils.h"
@@ -468,21 +472,23 @@ TEST(Evaluator, validate_and_instrument) {
 
   EXPECT_TRUE(evaluator.validate_and_instrument(compiled_schema, instance));
 
-  // The execution log should record instructions at their absolute instance paths:
-  // Root path: ""
-  // Property paths: "/foo", "/bar"
+  // The execution log should record instructions at their absolute instance
+  // paths: Root path: "" Property paths: "/foo", "/bar"
   const sourcemeta::core::Pointer root_path{};
   const sourcemeta::core::Pointer foo_path{"foo"};
   const sourcemeta::core::Pointer bar_path{"bar"};
 
-  EXPECT_NE(evaluator.execution_log.find(root_path), evaluator.execution_log.end());
-  EXPECT_NE(evaluator.execution_log.find(foo_path), evaluator.execution_log.end());
-  EXPECT_NE(evaluator.execution_log.find(bar_path), evaluator.execution_log.end());
+  EXPECT_NE(evaluator.execution_log.find(root_path),
+            evaluator.execution_log.end());
+  EXPECT_NE(evaluator.execution_log.find(foo_path),
+            evaluator.execution_log.end());
+  EXPECT_NE(evaluator.execution_log.find(bar_path),
+            evaluator.execution_log.end());
 
   // Confirm we have type checks logged
   const auto &root_instructions = evaluator.execution_log.at(root_path);
   EXPECT_FALSE(root_instructions.empty());
-  
+
   const auto &foo_instructions = evaluator.execution_log.at(foo_path);
   EXPECT_FALSE(foo_instructions.empty());
 
@@ -521,24 +527,38 @@ TEST(Evaluator, analyze_affected_paths) {
   // Scenario 1: change at "/foo"
   {
     const auto analysis = evaluator.analyze_affected_paths(foo_path);
-    
+
     // "/foo" and "/" are affected
-    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(), foo_path), analysis.affected.end());
-    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(), root_path), analysis.affected.end());
-    
+    EXPECT_NE(
+        std::find(analysis.affected.begin(), analysis.affected.end(), foo_path),
+        analysis.affected.end());
+    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(),
+                        root_path),
+              analysis.affected.end());
+
     // "/bar" is unaffected
-    EXPECT_EQ(std::find(analysis.affected.begin(), analysis.affected.end(), bar_path), analysis.affected.end());
-    EXPECT_NE(std::find(analysis.unaffected.begin(), analysis.unaffected.end(), bar_path), analysis.unaffected.end());
+    EXPECT_EQ(
+        std::find(analysis.affected.begin(), analysis.affected.end(), bar_path),
+        analysis.affected.end());
+    EXPECT_NE(std::find(analysis.unaffected.begin(), analysis.unaffected.end(),
+                        bar_path),
+              analysis.unaffected.end());
   }
 
   // Scenario 2: change at root "" (affects all paths)
   {
     const auto analysis = evaluator.analyze_affected_paths(root_path);
-    
-    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(), foo_path), analysis.affected.end());
-    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(), bar_path), analysis.affected.end());
-    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(), root_path), analysis.affected.end());
-    
+
+    EXPECT_NE(
+        std::find(analysis.affected.begin(), analysis.affected.end(), foo_path),
+        analysis.affected.end());
+    EXPECT_NE(
+        std::find(analysis.affected.begin(), analysis.affected.end(), bar_path),
+        analysis.affected.end());
+    EXPECT_NE(std::find(analysis.affected.begin(), analysis.affected.end(),
+                        root_path),
+              analysis.affected.end());
+
     EXPECT_TRUE(analysis.unaffected.empty());
   }
 }
@@ -574,16 +594,19 @@ TEST(Evaluator, estimate_incremental_savings) {
   // Scenario 1: change at "/foo"
   {
     const auto estimate = evaluator.estimate_incremental_savings(foo_path);
-    
+
     // Total instructions should be greater than 0
-    EXPECT_GT(estimate.total_instructions_count, 0);
-    EXPECT_EQ(estimate.affected_paths_count, 2); // "/" and "/foo"
-    EXPECT_EQ(estimate.unaffected_paths_count, 1); // "/bar"
-    
+    EXPECT_GT(estimate.total_instructions_count, std::size_t{0});
+    EXPECT_EQ(estimate.affected_paths_count, std::size_t{2}); // "/" and "/foo"
+    EXPECT_EQ(estimate.unaffected_paths_count, std::size_t{1}); // "/bar"
+
     // Affected + Unaffected = Total
-    EXPECT_EQ(estimate.affected_instructions_count + estimate.unaffected_instructions_count, estimate.total_instructions_count);
-    
-    // Skip ratio should be between 0.0 and 1.0 (exclusive since some instructions are affected)
+    EXPECT_EQ(estimate.affected_instructions_count +
+                  estimate.unaffected_instructions_count,
+              estimate.total_instructions_count);
+
+    // Skip ratio should be between 0.0 and 1.0 (exclusive since some
+    // instructions are affected)
     EXPECT_GT(estimate.skip_ratio, 0.0);
     EXPECT_LT(estimate.skip_ratio, 1.0);
   }
@@ -591,52 +614,58 @@ TEST(Evaluator, estimate_incremental_savings) {
   // Scenario 2: change at root ""
   {
     const auto estimate = evaluator.estimate_incremental_savings(root_path);
-    
+
     // Changing root affects all paths
-    EXPECT_EQ(estimate.affected_paths_count, 3); // "/", "/foo", "/bar"
-    EXPECT_EQ(estimate.unaffected_paths_count, 0);
-    EXPECT_EQ(estimate.affected_instructions_count, estimate.total_instructions_count);
+    EXPECT_EQ(estimate.affected_paths_count,
+              std::size_t{3}); // "/", "/foo", "/bar"
+    EXPECT_EQ(estimate.unaffected_paths_count, std::size_t{0});
+    EXPECT_EQ(estimate.affected_instructions_count,
+              estimate.total_instructions_count);
     EXPECT_DOUBLE_EQ(estimate.skip_ratio, 0.0);
   }
 }
 
 // INCREMENTAL VALIDATION PATCH
-static void run_benchmark_scenario(
-    const std::string &doc_name,
-    const std::string &loc_name,
-    const sourcemeta::blaze::Template &compiled_schema,
-    const sourcemeta::core::JSON &instance,
-    const sourcemeta::core::Pointer &changed_path) {
+static void
+run_benchmark_scenario(const std::string &doc_name, const std::string &loc_name,
+                       const sourcemeta::blaze::Template &compiled_schema,
+                       const sourcemeta::core::JSON &instance,
+                       const sourcemeta::core::Pointer &changed_path) {
   sourcemeta::blaze::Evaluator evaluator;
   evaluator.validate_and_instrument(compiled_schema, instance);
-  
+
   const auto estimate = evaluator.estimate_incremental_savings(changed_path);
   const auto analysis = evaluator.analyze_affected_paths(changed_path);
 
   std::cout << "\n========================================\n";
   std::cout << "Document: " << doc_name << " | Update: " << loc_name << "\n";
   std::cout << "----------------------------------------\n";
-  
+
   std::cout << "Affected Paths (" << estimate.affected_paths_count << "):\n";
   for (const auto &p : analysis.affected) {
     std::cout << "  - \"" << sourcemeta::core::to_string(p) << "\"\n";
   }
-  
-  std::cout << "Unaffected Paths (" << estimate.unaffected_paths_count << "):\n";
+
+  std::cout << "Unaffected Paths (" << estimate.unaffected_paths_count
+            << "):\n";
   for (const auto &p : analysis.unaffected) {
     std::cout << "  - \"" << sourcemeta::core::to_string(p) << "\"\n";
   }
-  
+
   std::cout << "Metrics:\n";
-  std::cout << "  - Affected Instructions:   " << estimate.affected_instructions_count << "\n";
-  std::cout << "  - Unaffected Instructions: " << estimate.unaffected_instructions_count << "\n";
-  std::cout << "  - Total Instructions:      " << estimate.total_instructions_count << "\n";
+  std::cout << "  - Affected Instructions:   "
+            << estimate.affected_instructions_count << "\n";
+  std::cout << "  - Unaffected Instructions: "
+            << estimate.unaffected_instructions_count << "\n";
+  std::cout << "  - Total Instructions:      "
+            << estimate.total_instructions_count << "\n";
   std::cout << "  - Skip Ratio:              " << estimate.skip_ratio << "\n";
 }
 
 TEST(Evaluator, incremental_benchmark) {
   // 1. Small JSON Document
-  const sourcemeta::core::JSON schema_small{sourcemeta::core::parse_json(R"JSON({
+  const sourcemeta::core::JSON schema_small{
+      sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
@@ -645,20 +674,25 @@ TEST(Evaluator, incremental_benchmark) {
       "email": { "type": "string" }
     }
   })JSON")};
-  const auto compiled_small = sourcemeta::blaze::compile(
-      schema_small, sourcemeta::blaze::schema_walker, sourcemeta::blaze::schema_resolver,
-      sourcemeta::blaze::default_schema_compiler);
-  const sourcemeta::core::JSON instance_small{sourcemeta::core::parse_json(R"JSON({
+  const auto compiled_small =
+      sourcemeta::blaze::compile(schema_small, sourcemeta::blaze::schema_walker,
+                                 sourcemeta::blaze::schema_resolver,
+                                 sourcemeta::blaze::default_schema_compiler);
+  const sourcemeta::core::JSON instance_small{
+      sourcemeta::core::parse_json(R"JSON({
     "name": "Alice",
     "age": 30,
     "email": "alice@example.com"
   })JSON")};
 
-  run_benchmark_scenario("Small", "Root", compiled_small, instance_small, sourcemeta::core::Pointer{});
-  run_benchmark_scenario("Small", "Leaf (age)", compiled_small, instance_small, sourcemeta::core::Pointer{"age"});
+  run_benchmark_scenario("Small", "Root", compiled_small, instance_small,
+                         sourcemeta::core::Pointer{});
+  run_benchmark_scenario("Small", "Leaf (age)", compiled_small, instance_small,
+                         sourcemeta::core::Pointer{"age"});
 
   // 2. Medium JSON Document
-  const sourcemeta::core::JSON schema_medium{sourcemeta::core::parse_json(R"JSON({
+  const sourcemeta::core::JSON schema_medium{
+      sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
@@ -680,9 +714,11 @@ TEST(Evaluator, incremental_benchmark) {
     }
   })JSON")};
   const auto compiled_medium = sourcemeta::blaze::compile(
-      schema_medium, sourcemeta::blaze::schema_walker, sourcemeta::blaze::schema_resolver,
+      schema_medium, sourcemeta::blaze::schema_walker,
+      sourcemeta::blaze::schema_resolver,
       sourcemeta::blaze::default_schema_compiler);
-  const sourcemeta::core::JSON instance_medium{sourcemeta::core::parse_json(R"JSON({
+  const sourcemeta::core::JSON instance_medium{
+      sourcemeta::core::parse_json(R"JSON({
     "id": "prod-1001",
     "name": "Ergonomic Desk",
     "price": 299.99,
@@ -694,12 +730,17 @@ TEST(Evaluator, incremental_benchmark) {
     }
   })JSON")};
 
-  run_benchmark_scenario("Medium", "Root", compiled_medium, instance_medium, sourcemeta::core::Pointer{});
-  run_benchmark_scenario("Medium", "Leaf (name)", compiled_medium, instance_medium, sourcemeta::core::Pointer{"name"});
-  run_benchmark_scenario("Medium", "Deep Nested (dimensions/height)", compiled_medium, instance_medium, sourcemeta::core::Pointer{"dimensions", "height"});
+  run_benchmark_scenario("Medium", "Root", compiled_medium, instance_medium,
+                         sourcemeta::core::Pointer{});
+  run_benchmark_scenario("Medium", "Leaf (name)", compiled_medium,
+                         instance_medium, sourcemeta::core::Pointer{"name"});
+  run_benchmark_scenario("Medium", "Deep Nested (dimensions/height)",
+                         compiled_medium, instance_medium,
+                         sourcemeta::core::Pointer{"dimensions", "height"});
 
   // 3. Large JSON Document
-  const sourcemeta::core::JSON schema_large{sourcemeta::core::parse_json(R"JSON({
+  const sourcemeta::core::JSON schema_large{
+      sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
@@ -723,10 +764,11 @@ TEST(Evaluator, incremental_benchmark) {
       }
     }
   })JSON")};
-  const auto compiled_large = sourcemeta::blaze::compile(
-      schema_large, sourcemeta::blaze::schema_walker, sourcemeta::blaze::schema_resolver,
-      sourcemeta::blaze::default_schema_compiler);
-  
+  const auto compiled_large =
+      sourcemeta::blaze::compile(schema_large, sourcemeta::blaze::schema_walker,
+                                 sourcemeta::blaze::schema_resolver,
+                                 sourcemeta::blaze::default_schema_compiler);
+
   // Construct events array with 100 items dynamically
   auto events_array = sourcemeta::core::JSON::make_array();
   const sourcemeta::core::JSON event_item{sourcemeta::core::parse_json(R"JSON({
@@ -739,13 +781,19 @@ TEST(Evaluator, incremental_benchmark) {
   for (std::size_t i = 0; i < 100; ++i) {
     events_array.push_back(event_item);
   }
-  
+
   auto instance_large = sourcemeta::core::JSON::make_object();
-  instance_large.assign_assume_new("user_id", "usr-882");
+  instance_large.assign_assume_new("user_id",
+                                   sourcemeta::core::JSON{"usr-882"});
   instance_large.assign_assume_new("events", std::move(events_array));
 
-  run_benchmark_scenario("Large", "Root", compiled_large, instance_large, sourcemeta::core::Pointer{});
-  run_benchmark_scenario("Large", "Leaf (user_id)", compiled_large, instance_large, sourcemeta::core::Pointer{"user_id"});
-  run_benchmark_scenario("Large", "Deep Nested (events/42/payload/page)", compiled_large, instance_large, sourcemeta::core::Pointer{"events", 42, "payload", "page"});
+  run_benchmark_scenario("Large", "Root", compiled_large, instance_large,
+                         sourcemeta::core::Pointer{});
+  run_benchmark_scenario("Large", "Leaf (user_id)", compiled_large,
+                         instance_large, sourcemeta::core::Pointer{"user_id"});
+  run_benchmark_scenario(
+      "Large", "Deep Nested (events/42/payload/page)", compiled_large,
+      instance_large,
+      sourcemeta::core::Pointer{"events", 42, "payload", "page"});
 }
 // INCREMENTAL VALIDATION PATCH

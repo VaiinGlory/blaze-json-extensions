@@ -21,11 +21,11 @@ int main(int argc, char **argv) {
   }
 
   const auto schema = sourcemeta::core::read_json(argv[1]);
-  const auto tmpl = sourcemeta::blaze::compile(
-      schema, sourcemeta::blaze::schema_walker,
-      sourcemeta::blaze::schema_resolver,
-      sourcemeta::blaze::default_schema_compiler,
-      sourcemeta::blaze::Mode::FastValidation);
+  const auto tmpl =
+      sourcemeta::blaze::compile(schema, sourcemeta::blaze::schema_walker,
+                                 sourcemeta::blaze::schema_resolver,
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::FastValidation);
 
   std::cout << "Template: track=" << tmpl.track << " dynamic=" << tmpl.dynamic
             << "\n";

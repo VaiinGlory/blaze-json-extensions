@@ -19,8 +19,8 @@
 namespace sourcemeta {
 namespace blaze {
 
-// Simple reusable thread-pool for parallel instance validation across worker threads.
-// Minimal, header-only implementation with a singleton accessor.
+// Simple reusable thread-pool for parallel instance validation across worker
+// threads. Minimal, header-only implementation with a singleton accessor.
 class EvaluatorThreadPool {
 public:
   EvaluatorThreadPool(const EvaluatorThreadPool &) = delete;
@@ -49,18 +49,19 @@ public:
     return res;
   }
 
-  uint64_t tasks_scheduled() const noexcept {
+  std::uint64_t tasks_scheduled() const noexcept {
     return tasks_scheduled_.load(std::memory_order_relaxed);
   }
-  uint64_t tasks_completed() const noexcept {
+  std::uint64_t tasks_completed() const noexcept {
     return tasks_completed_.load(std::memory_order_relaxed);
   }
-  uint64_t active_workers() const noexcept {
+  std::uint64_t active_workers() const noexcept {
     return active_workers_.load(std::memory_order_relaxed);
   }
-  uint64_t idle_workers() const noexcept {
-    uint64_t total = workers_.size();
-    uint64_t active = active_workers_.load(std::memory_order_relaxed);
+  std::uint64_t idle_workers() const noexcept {
+    const std::uint64_t total = static_cast<std::uint64_t>(workers_.size());
+    const std::uint64_t active =
+        active_workers_.load(std::memory_order_relaxed);
     return total > active ? total - active : 0;
   }
 
@@ -69,8 +70,7 @@ public:
 private:
   EvaluatorThreadPool() : stop_(false) {
     const auto hw = std::thread::hardware_concurrency();
-    const std::size_t count =
-        hw == 0 ? 2u : std::max<std::size_t>(1u, hw - 1);
+    const std::size_t count = hw == 0 ? 2u : std::max<std::size_t>(1u, hw - 1);
 
     for (std::size_t i = 0; i < count; ++i) {
       workers_.emplace_back([this] {
@@ -124,9 +124,9 @@ private:
   std::atomic<bool> stop_;
 
   // Instrumentation counters (lightweight)
-  std::atomic<uint64_t> tasks_scheduled_{0};
-  std::atomic<uint64_t> tasks_completed_{0};
-  std::atomic<uint64_t> active_workers_{0};
+  std::atomic<std::uint64_t> tasks_scheduled_{0};
+  std::atomic<std::uint64_t> tasks_completed_{0};
+  std::atomic<std::uint64_t> active_workers_{0};
 };
 
 } // namespace blaze

@@ -298,9 +298,7 @@ public:
   auto operator>(const JSON &other) const noexcept -> bool;
   auto operator>=(const JSON &other) const noexcept -> bool;
   auto operator==(const JSON &other) const noexcept -> bool;
-  auto operator!=(const JSON &other) const noexcept -> bool {
-    return !(*this == other);
-  }
+  auto operator!=(const JSON &) const noexcept -> bool = default;
 
   /// Add two numeric JSON instances and get a new instance with the result. For
   /// example:
@@ -879,9 +877,9 @@ public:
 
   /// This method retrieves an object element by string view key
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto at(T key) const
-      -> const JSON &
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+      -> const JSON & {
     assert(this->is_object());
     assert(this->defines(key));
     const auto &object{this->data_object};
@@ -913,9 +911,9 @@ public:
   /// This method retrieves an object element by string view key given a
   /// pre-calculated property hash
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto
-  at(T key, const typename Object::hash_type hash) const -> const JSON &
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+  at(T key, const typename Object::hash_type hash) const -> const JSON & {
     assert(this->is_object());
     assert(this->defines(key));
     return this->data_object.at(key, hash);
@@ -943,8 +941,8 @@ public:
 
   /// This method retrieves an object element by string view key
   template <typename T>
-  [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto at(T key) -> JSON &
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
+  [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto at(T key) -> JSON & {
     assert(this->is_object());
     assert(this->defines(key));
     auto &object{this->data_object};
@@ -975,9 +973,9 @@ public:
   /// This method retrieves an object element by string view key given a
   /// pre-calculated property hash
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto
-  at(T key, const typename Object::hash_type hash) -> JSON &
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+  at(T key, const typename Object::hash_type hash) -> JSON & {
     assert(this->is_object());
     assert(this->defines(key));
     return this->data_object.at(key, hash);
@@ -1307,9 +1305,9 @@ public:
 
   /// This method tries to retrieve an object element by string view key
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto try_at(T key) const
-      -> const JSON *
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+      -> const JSON * {
     assert(this->is_object());
     const auto &object{this->data_object};
     return object.try_at(key, object.hash(key));
@@ -1341,9 +1339,9 @@ public:
   /// This method tries to retrieve an object element by string view key given a
   /// pre-calculated property hash
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto
-  try_at(T key, const typename Object::hash_type hash) const -> const JSON *
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+  try_at(T key, const typename Object::hash_type hash) const -> const JSON * {
     assert(this->is_object());
     const auto &object{this->data_object};
     return object.try_at(key, hash);
@@ -1384,10 +1382,10 @@ public:
   /// This method tries to retrieve an object element by string view key,
   /// scanning from a caller-provided start offset
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto
   try_at(T key, const typename Object::hash_type hash,
-         typename Object::size_type &start) const -> const JSON *
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+         typename Object::size_type &start) const -> const JSON * {
     assert(this->is_object());
     const auto &object{this->data_object};
     return object.try_at(key, hash, start);
@@ -1415,9 +1413,9 @@ public:
   /// This method checks whether an input JSON object defines a specific
   /// string view key
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto defines(T key) const
-      -> bool
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+      -> bool {
     assert(this->is_object());
     const auto &object{this->data_object};
     return object.defines(key, object.hash(key));
@@ -1447,9 +1445,9 @@ public:
   /// This method checks whether an input JSON object defines a specific
   /// string view key given a pre-calculated property hash
   template <typename T>
+    requires std::same_as<std::remove_cvref_t<T>, StringView>
   [[nodiscard]] SOURCEMETA_FORCEINLINE inline auto
-  defines(T key, const typename Object::hash_type hash) const -> bool
-    requires std::same_as<std::remove_cvref_t<T>, StringView> {
+  defines(T key, const typename Object::hash_type hash) const -> bool {
     assert(this->is_object());
     return this->data_object.defines(key, hash);
   }

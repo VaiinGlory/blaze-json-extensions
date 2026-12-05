@@ -21,19 +21,15 @@ template <typename T> auto to_decimal(const T &value) -> Decimal {
   }
 }
 
-#if defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 10)
+/// @ingroup numeric
+/// A type that is either a Decimal or a built-in integral type
 template <typename T>
 concept decimal_or_integral = std::same_as<T, Decimal> || std::integral<T>;
 
+/// @ingroup numeric
+/// True when at least one of the given types is a Decimal
 template <typename... Ts>
 concept any_decimal = (std::same_as<Ts, Decimal> || ...);
-#else
-template <typename T>
-inline constexpr bool decimal_or_integral = std::is_same_v<T, Decimal> || std::is_integral_v<T>;
-
-template <typename... Ts>
-inline constexpr bool any_decimal = (std::is_same_v<Ts, Decimal> || ...);
-#endif
 
 /// @ingroup numeric
 /// Check whether the given character is an ASCII decimal digit (`'0'`-`'9'`).
@@ -318,8 +314,7 @@ constexpr auto closest_smallest_exponent(const std::uint64_t value,
 /// @ingroup numeric
 /// Correct IEEE 754 floating-point imprecision by rounding values that
 /// are extremely close to the nearest integer
-template <typename Real>
-  requires std::floating_point<Real>
+template <std::floating_point Real>
 constexpr auto correct_ieee754(const Real value) -> Real {
   assert(std::isfinite(value));
   const Real threshold{static_cast<Real>(0.000000001)};
@@ -338,8 +333,7 @@ constexpr auto correct_ieee754(const Real value) -> Real {
 /// Extract the integer digits and decimal point position from a
 /// floating-point value. The point_position output indicates how many
 /// digits from the right the decimal point sits.
-template <typename Integer, typename Real>
-  requires std::integral<Integer> && std::floating_point<Real>
+template <std::integral Integer, std::floating_point Real>
 constexpr auto real_digits(Real value, std::uint64_t &point_position)
     -> Integer {
   assert(std::isfinite(value));

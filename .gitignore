@@ -14,3 +14,5 @@ Brewfile.lock.json
 .cache
 node_modules
 *.exe
+src/foundation/known_resolver.cc
+vendor/core/src/core/unicode/unicode_data.h

@@ -17,6 +17,7 @@
 #include <map>         // std::map
 #include <optional>    // std::optional
 #include <ostream>     // std::ostream
+#include <ranges>      // std::views::transform
 #include <regex>       // std::regex, std::regex_match, std::smatch, std::cmatch
 #include <span>        // std::span
 #include <stdexcept>   // std::runtime_error
@@ -37,29 +38,29 @@ constexpr std::size_t DECOMPOSITION_OFFSET_BITS{14};
 constexpr std::size_t DECOMPOSITION_OFFSET_MASK{
     (1U << DECOMPOSITION_OFFSET_BITS) - 1U};
 
-constexpr std::string_view JOINING_TYPE_ORDER[] = {
+constexpr auto JOINING_TYPE_ORDER{std::to_array<std::string_view>({
 #define SOURCEMETA_CORE_UCD_ALIAS_ENTRY(name, alias) alias,
     SOURCEMETA_CORE_JOINING_TYPE_LIST(SOURCEMETA_CORE_UCD_ALIAS_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ALIAS_ENTRY
-};
+})};
 
-constexpr std::string_view BIDI_CLASS_ORDER[] = {
+constexpr auto BIDI_CLASS_ORDER{std::to_array<std::string_view>({
 #define SOURCEMETA_CORE_UCD_ALIAS_ENTRY(name, alias) alias,
     SOURCEMETA_CORE_BIDI_CLASS_LIST(SOURCEMETA_CORE_UCD_ALIAS_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ALIAS_ENTRY
-};
+})};
 
-constexpr std::string_view NFC_QUICK_CHECK_ORDER[] = {
+constexpr auto NFC_QUICK_CHECK_ORDER{std::to_array<std::string_view>({
 #define SOURCEMETA_CORE_UCD_ALIAS_ENTRY(name, alias) alias,
     SOURCEMETA_CORE_NFC_QUICK_CHECK_LIST(SOURCEMETA_CORE_UCD_ALIAS_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ALIAS_ENTRY
-};
+})};
 
-constexpr std::string_view UNICODE_SCRIPT_ORDER[] = {
+constexpr auto UNICODE_SCRIPT_ORDER{std::to_array<std::string_view>({
 #define SOURCEMETA_CORE_UCD_ALIAS_ENTRY(name, alias) alias,
     SOURCEMETA_CORE_UNICODE_SCRIPT_LIST(SOURCEMETA_CORE_UCD_ALIAS_ENTRY)
 #undef SOURCEMETA_CORE_UCD_ALIAS_ENTRY
-};
+})};
 
 using ValueMap = std::map<std::string, std::uint8_t, std::less<>>;
 

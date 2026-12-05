@@ -25,15 +25,6 @@ write_character(std::basic_ostream<JSON::Char, JSON::CharTraits> &stream,
 
 namespace sourcemeta::core {
 
-template <typename T, typename = void>
-struct has_wildcard : std::false_type {};
-
-template <typename T>
-struct has_wildcard<T, std::void_t<typename T::Wildcard>> : std::true_type {};
-
-template <typename T>
-inline constexpr bool has_wildcard_v = has_wildcard<T>::value;
-
 template <typename CharT, typename Traits,
           template <typename T> typename Allocator, typename TokenT>
 auto stringify_token(const TokenT &token,
@@ -394,7 +385,7 @@ template <typename CharT, typename Traits,
           template <typename T> typename Allocator, typename PointerT>
 auto stringify(const PointerT &pointer,
                std::basic_ostream<CharT, Traits> &stream) -> void {
-  if constexpr (has_wildcard_v<PointerT>) {
+  if constexpr (requires { typename PointerT::Wildcard; }) {
     for (const auto &token : pointer) {
       if (std::holds_alternative<typename PointerT::Wildcard>(token)) {
         // Represent wildcards using an impossible JSON Pointer token
