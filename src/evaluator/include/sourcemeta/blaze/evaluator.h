@@ -107,7 +107,7 @@ public:
     std::vector<sourcemeta::core::Pointer> unaffected;
   };
 
-  inline auto
+  [[nodiscard]] inline auto
   analyze_affected_paths(const sourcemeta::core::Pointer &changed_path) const
       -> PathAnalysis {
     PathAnalysis result;
@@ -132,7 +132,7 @@ public:
     double skip_ratio{0.0};
   };
 
-  inline auto estimate_incremental_savings(
+  [[nodiscard]] inline auto estimate_incremental_savings(
       const sourcemeta::core::Pointer &changed_path) const -> SavingsEstimate {
     SavingsEstimate estimate;
     const auto analysis = this->analyze_affected_paths(changed_path);

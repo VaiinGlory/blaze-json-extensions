@@ -462,7 +462,8 @@ TEST(Evaluator, validate_and_instrument) {
   const auto compiled_schema{
       sourcemeta::blaze::compile(schema, sourcemeta::blaze::schema_walker,
                                  sourcemeta::blaze::schema_resolver,
-                                 sourcemeta::blaze::default_schema_compiler)};
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::Exhaustive)};
 
   sourcemeta::blaze::Evaluator evaluator;
   const sourcemeta::core::JSON instance{sourcemeta::core::parse_json(R"JSON({
@@ -510,7 +511,8 @@ TEST(Evaluator, analyze_affected_paths) {
   const auto compiled_schema{
       sourcemeta::blaze::compile(schema, sourcemeta::blaze::schema_walker,
                                  sourcemeta::blaze::schema_resolver,
-                                 sourcemeta::blaze::default_schema_compiler)};
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::Exhaustive)};
 
   sourcemeta::blaze::Evaluator evaluator;
   const sourcemeta::core::JSON instance{sourcemeta::core::parse_json(R"JSON({
@@ -577,7 +579,8 @@ TEST(Evaluator, estimate_incremental_savings) {
   const auto compiled_schema{
       sourcemeta::blaze::compile(schema, sourcemeta::blaze::schema_walker,
                                  sourcemeta::blaze::schema_resolver,
-                                 sourcemeta::blaze::default_schema_compiler)};
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::Exhaustive)};
 
   sourcemeta::blaze::Evaluator evaluator;
   const sourcemeta::core::JSON instance{sourcemeta::core::parse_json(R"JSON({
@@ -677,7 +680,8 @@ TEST(Evaluator, incremental_benchmark) {
   const auto compiled_small =
       sourcemeta::blaze::compile(schema_small, sourcemeta::blaze::schema_walker,
                                  sourcemeta::blaze::schema_resolver,
-                                 sourcemeta::blaze::default_schema_compiler);
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::Exhaustive);
   const sourcemeta::core::JSON instance_small{
       sourcemeta::core::parse_json(R"JSON({
     "name": "Alice",
@@ -716,7 +720,8 @@ TEST(Evaluator, incremental_benchmark) {
   const auto compiled_medium = sourcemeta::blaze::compile(
       schema_medium, sourcemeta::blaze::schema_walker,
       sourcemeta::blaze::schema_resolver,
-      sourcemeta::blaze::default_schema_compiler);
+      sourcemeta::blaze::default_schema_compiler,
+      sourcemeta::blaze::Mode::Exhaustive);
   const sourcemeta::core::JSON instance_medium{
       sourcemeta::core::parse_json(R"JSON({
     "id": "prod-1001",
@@ -767,7 +772,8 @@ TEST(Evaluator, incremental_benchmark) {
   const auto compiled_large =
       sourcemeta::blaze::compile(schema_large, sourcemeta::blaze::schema_walker,
                                  sourcemeta::blaze::schema_resolver,
-                                 sourcemeta::blaze::default_schema_compiler);
+                                 sourcemeta::blaze::default_schema_compiler,
+                                 sourcemeta::blaze::Mode::Exhaustive);
 
   // Construct events array with 100 items dynamically
   auto events_array = sourcemeta::core::JSON::make_array();
